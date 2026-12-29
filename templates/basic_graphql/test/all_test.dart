@@ -1,7 +1,9 @@
 import 'package:angel3_framework/angel3_framework.dart';
 import 'package:angel3_test/angel3_test.dart';
+import 'package:file/local.dart';
 import 'package:graphql_schema2/graphql_schema2.dart';
 import 'package:graphql_server2/graphql_server2.dart';
+import 'package:starter_app/src/config/config.dart' as config;
 import 'package:starter_app/starter_app.dart';
 import 'package:starter_app/src/routes/graphql/schema.dart' show createSchema;
 import 'package:test/test.dart';
@@ -58,5 +60,19 @@ void main() async {
         ),
       ),
     );
+  });
+
+  test('the configuration is that of the environment of the app', () async {
+    // `debug` is false in `config/production.yaml`, and true in
+    // `config/development.yaml`.
+    for (var (environment, debug) in [
+      ('production', false),
+      ('development', true),
+    ]) {
+      var app = Angel(environment: AngelEnvironment(environment));
+      await app.configure(config.configureServer(const LocalFileSystem()));
+      expect(app.configuration['debug'], debug, reason: environment);
+      await app.close();
+    }
   });
 }

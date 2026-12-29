@@ -26,9 +26,13 @@ void main(List<String> args) async => Runner(
 
 /// Listens on the `host` and `port` of `config/`, unless `-a`/`--address` or
 /// `-p`/`--port` is given, as the last value of an option is the one used.
+///
+/// The configuration is that of the environment that the `Runner` runs in:
+/// production, unless `ANGEL_ENV` is set.
 Future<List<String>> _withConfiguredAddress(List<String> args) async {
   var config = await loadStandaloneConfiguration(
     const LocalFileSystem(),
+    overrideEnvironmentName: Runner.environment.value,
     onWarning: stderr.writeln,
   );
   return [

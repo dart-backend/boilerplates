@@ -2,6 +2,10 @@
 
 ## 1.2.0
 
+### Breaking changes in 1.2.0
+
+* **Breaking:** The PostgreSQL and GraphQL templates require PostgreSQL 16 or later, as `angel3_orm_postgres` does. It was 14.
+
 ### New in 1.2.0
 
 * Every template requires Dart 3.14 or later.
@@ -10,6 +14,7 @@
 ### Fixes in 1.2.0
 
 * **PostgreSQL, MySQL and GraphQL:** The `Containerfile` builds again. It compiles with `dart build cli`, as `dart compile exe` does not support the SQLite library that `angel3_migration_runner` now depends on. The server in the image is `/app/bin/prod`, which was `/app/bin/server`.
+* The production server of every template uses `config/production.yaml` when `ANGEL_ENV` is not set. It ran in production mode, but with the settings of `config/development.yaml`.
 
 ## 1.1.0
 
