@@ -86,6 +86,30 @@ class GreetingDecoder extends Converter<Map, Greeting> {
 class GreetingSerializer extends Codec<Greeting, Map> {
   const GreetingSerializer();
 
+  /// The name of the JSON Schema of [Greeting].
+  static const String schemaName = 'Greeting';
+
+  /// The JSON Schema of the map that [toMap] writes of [Greeting], whose
+  /// models are `$ref`s to `#/components/schemas`.
+  static const Map<String, dynamic> jsonSchema = {
+    'type': 'object',
+    'properties': {
+      'id': {
+        'type': ['string', 'null'],
+      },
+      'created_at': {
+        'type': ['string', 'null'],
+        'format': 'date-time',
+      },
+      'updated_at': {
+        'type': ['string', 'null'],
+        'format': 'date-time',
+      },
+      'message': {'type': 'string'},
+    },
+    'required': ['message'],
+  };
+
   @override
   GreetingEncoder get encoder => const GreetingEncoder();
 
@@ -113,10 +137,21 @@ class GreetingSerializer extends Codec<Greeting, Map> {
     );
   }
 
+  /// Adds the JSON Schema of [Greeting], and those of the models it
+  /// holds, to [schemas], by name.
+  static void addJsonSchemas(Map<String, Map<String, dynamic>> schemas) {
+    if (schemas.containsKey(schemaName)) return;
+    schemas[schemaName] = jsonSchema;
+  }
+
   static Map<String, dynamic> toMap(_Greeting? model) {
     if (model == null) {
       throw FormatException("Required field [model] cannot be null");
     }
+    if (model.message == null) {
+      throw FormatException("Missing required field 'message' on Greeting.");
+    }
+
     return {
       'id': model.id,
       'created_at': model.createdAt?.toIso8601String(),

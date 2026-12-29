@@ -9,8 +9,11 @@ import 'plugins/plugins.dart' as plugins;
 /// This is a perfect place to include configuration and load plug-ins.
 AngelConfigurer configureServer(FileSystem fileSystem) {
   return (Angel app) async {
-    // Load configuration from the `config/` directory.
-    await app.configure(configuration(fileSystem));
+    // Load configuration from the `config/` directory: `default.yaml`, then the
+    // file of the environment that the app runs in, as `production.yaml`.
+    await app.configure(
+      configuration(fileSystem, overrideEnvironmentName: app.environment.value),
+    );
 
     // Apply another plug-ins, i.e. ones that *you* have written.
     //

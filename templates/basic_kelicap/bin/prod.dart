@@ -6,7 +6,7 @@ import 'package:file/local.dart';
 import 'package:starter_app/starter_app.dart';
 
 // The application runs without a reflector, so it needs no `dart:mirrors`, and
-// can be compiled with `dart compile exe`.
+// can be compiled to a native executable.
 //
 // These features need a reflector:
 // * Controllers, via @Expose() or @ExposeWs()
@@ -16,7 +16,7 @@ import 'package:starter_app/starter_app.dart';
 //
 // To use them, pass a `reflector:` to the `Runner`:
 // * a `StaticReflector` of the data that `package:angel3_container_generator`
-//   generates, which can be compiled with `dart compile exe`; or
+//   generates, which can be compiled to a native executable; or
 // * the `MirrorsReflector` of `package:angel3_container_mirrors`, which needs
 //   the Dart VM, as `dart run`.
 //
@@ -32,9 +32,13 @@ void main(List<String> args) async => Runner(
 
 /// Listens on the `host` and `port` of `config/`, unless `-a`/`--address` or
 /// `-p`/`--port` is given, as the last value of an option is the one used.
+///
+/// The configuration is that of the environment that the `Runner` runs in:
+/// production, unless `ANGEL_ENV` is set.
 Future<List<String>> _withConfiguredAddress(List<String> args) async {
   var config = await loadStandaloneConfiguration(
     const LocalFileSystem(),
+    overrideEnvironmentName: Runner.environment.value,
     onWarning: stderr.writeln,
   );
   return [

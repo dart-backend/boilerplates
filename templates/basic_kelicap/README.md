@@ -16,7 +16,7 @@ The server and the client are of one origin, the server's: in development, it fo
 
 ## Installation & Setup
 
-1. Download and install [Dart](https://dart.dev/get-dart) 3.13 or later.
+1. Download and install [Dart](https://dart.dev/get-dart) 3.14 or later.
 2. From the project's root, get the packages of all three:
 
     ```bash

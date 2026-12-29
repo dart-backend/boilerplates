@@ -269,6 +269,34 @@ class TodoDecoder extends Converter<Map, Todo> {
 class TodoSerializer extends Codec<Todo, Map> {
   const TodoSerializer();
 
+  /// The name of the JSON Schema of [Todo].
+  static const String schemaName = 'Todo';
+
+  /// The JSON Schema of the map that [toMap] writes of [Todo], whose
+  /// models are `$ref`s to `#/components/schemas`.
+  static const Map<String, dynamic> jsonSchema = {
+    'type': 'object',
+    'properties': {
+      'id': {
+        'type': ['string', 'null'],
+      },
+      'created_at': {
+        'type': ['string', 'null'],
+        'format': 'date-time',
+      },
+      'updated_at': {
+        'type': ['string', 'null'],
+        'format': 'date-time',
+      },
+      'text': {
+        'type': ['string', 'null'],
+      },
+      'is_complete': {
+        'type': ['boolean', 'null'],
+      },
+    },
+  };
+
   @override
   TodoEncoder get encoder => const TodoEncoder();
 
@@ -291,6 +319,13 @@ class TodoSerializer extends Codec<Todo, Map> {
       text: map['text'] as String?,
       isComplete: map['is_complete'] as bool?,
     );
+  }
+
+  /// Adds the JSON Schema of [Todo], and those of the models it
+  /// holds, to [schemas], by name.
+  static void addJsonSchemas(Map<String, Map<String, dynamic>> schemas) {
+    if (schemas.containsKey(schemaName)) return;
+    schemas[schemaName] = jsonSchema;
   }
 
   static Map<String, dynamic> toMap(_Todo? model) {
@@ -336,14 +371,15 @@ final GraphQLObjectType todoGraphQLType = objectType(
   'Todo',
   isInterface: false,
   description: 'A to-do item, stored in the `todos` table, and served as the GraphQL type\n`Todo` (`todoGraphQLType`).',
+  isTypeOf: instanceOf<_Todo>(),
   interfaces: [],
-  fields: [
+  lazyFields: () => [
     field<dynamic, dynamic>(
       'id',
       graphQLId,
       resolve: (obj, _) => obj is _Todo
           ? obj.id
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "id" of "Todo" from a value of type ${obj.runtimeType}: expected a Map or an instance of Todo.',
@@ -354,7 +390,7 @@ final GraphQLObjectType todoGraphQLType = objectType(
       graphQLDate,
       resolve: (obj, _) => obj is _Todo
           ? obj.createdAt
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "created_at" of "Todo" from a value of type ${obj.runtimeType}: expected a Map or an instance of Todo.',
@@ -365,7 +401,7 @@ final GraphQLObjectType todoGraphQLType = objectType(
       graphQLDate,
       resolve: (obj, _) => obj is _Todo
           ? obj.updatedAt
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "updated_at" of "Todo" from a value of type ${obj.runtimeType}: expected a Map or an instance of Todo.',
@@ -376,7 +412,7 @@ final GraphQLObjectType todoGraphQLType = objectType(
       graphQLString,
       resolve: (obj, _) => obj is _Todo
           ? obj.text
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "text" of "Todo" from a value of type ${obj.runtimeType}: expected a Map or an instance of Todo.',
@@ -387,7 +423,7 @@ final GraphQLObjectType todoGraphQLType = objectType(
       graphQLBoolean,
       resolve: (obj, _) => obj is _Todo
           ? obj.isComplete
-          : obj == null
+          : obj == null || obj is Map
           ? null
           : throw GraphQLException.fromMessage(
               'Cannot resolve field "is_complete" of "Todo" from a value of type ${obj.runtimeType}: expected a Map or an instance of Todo.',

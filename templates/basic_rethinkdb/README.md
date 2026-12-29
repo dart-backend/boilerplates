@@ -55,7 +55,7 @@ Before deploying, check the `jwt_secret` in `config/default.yaml` and `config/pr
     ANGEL_ENV=production ./server
     ```
 
-    Run either from the project directory, as the server reads `config/`, `views/` and `web/` from there; to deploy the executable, copy those directories with it. Set `ANGEL_ENV=production` to use the production configuration.
+    Run either from the project directory, as the server reads `config/`, `views/` and `web/` from there; to deploy the executable, copy those directories with it. The server uses the production configuration, `config/production.yaml`, unless `ANGEL_ENV` names another environment. The migrations use the development one by default, so if you change the database's settings in `config/production.yaml`, run them with `ANGEL_ENV=production` too.
 
 2. Or run it with [Podman](https://podman.io/). The `Containerfile` builds the native executable, and runs it in a minimal image:
 
