@@ -12,15 +12,18 @@ COPY . .
 RUN dart pub get --offline
 # The generated sources are part of the project; to rebuild them here instead:
 # RUN dart run build_runner build --delete-conflicting-outputs
-RUN dart compile exe bin/prod.dart -o bin/server
-RUN dart compile exe bin/migrate.dart -o bin/migrate
+# `dart build cli` writes each executable to bundle/bin/, and the libraries it
+# loads to bundle/lib/. `dart compile exe` does not support the native library
+# (SQLite) that angel3_migration_runner depends on.
+RUN dart build cli -t bin/prod.dart -o build/server
+RUN dart build cli -t bin/migrate.dart -o build/migrate
 
 # Run with only what the server needs: the Dart runtime's libraries, the
-# executable, and the files it reads.
+# executables with their libraries, and the files it reads.
 FROM scratch
 COPY --from=build /runtime/ /
-COPY --from=build /app/bin/server /app/bin/server
-COPY --from=build /app/bin/migrate /app/bin/migrate
+COPY --from=build /app/build/server/bundle/ /app/
+COPY --from=build /app/build/migrate/bundle/ /app/
 COPY --from=build /app/config /app/config
 COPY --from=build /app/views /app/views
 COPY --from=build /app/web /app/web
@@ -31,7 +34,7 @@ EXPOSE 3000
 # Use -j to set the number of isolates, as -j 4.
 # -p and -a override the host and port of config/: the server listens on
 # every interface of the container, on the port EXPOSEd above.
-CMD ["/app/bin/server", "-p", "3000", "-a", "0.0.0.0"]
+CMD ["/app/bin/prod", "-p", "3000", "-a", "0.0.0.0"]
 
 # Run the migrations with the image, as:
 # podman run --rm -e MYSQL_HOST=host.containers.internal <image> /app/bin/migrate up

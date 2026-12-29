@@ -1,5 +1,16 @@
 # Change Log
 
+## 1.2.0
+
+### New in 1.2.0
+
+* Every template requires Dart 3.14 or later.
+* Every template depends on the latest versions of its packages. The GraphQL template moves to version 9 of the GraphQL packages, and the Kelicap template to Kelicap 2.1.
+
+### Fixes in 1.2.0
+
+* **PostgreSQL, MySQL and GraphQL:** The `Containerfile` builds again. It compiles with `dart build cli`, as `dart compile exe` does not support the SQLite library that `angel3_migration_runner` now depends on. The server in the image is `/app/bin/prod`, which was `/app/bin/server`.
+
 ## 1.1.0
 
 ### New in 1.1.0

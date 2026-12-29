@@ -81,11 +81,11 @@ Before deploying, check the `jwt_secret` in `config/default.yaml` and `config/pr
     Or compile it to a native executable, which needs no Dart SDK to run:
 
     ```bash
-    dart compile exe bin/prod.dart -o server
-    ANGEL_ENV=production ./server
+    dart build cli -t bin/prod.dart -o build/server
+    ANGEL_ENV=production build/server/bundle/bin/prod
     ```
 
-    Run either from the project directory, as the server reads `config/`, `views/` and `web/` from there; to deploy the executable, copy those directories with it. Set `ANGEL_ENV=production` to use the production configuration.
+    Run either from the project directory, as the server reads `config/`, `views/` and `web/` from there; to deploy the executable, copy its whole `bundle` directory, as it loads libraries from `bundle/lib/`, and those directories. Set `ANGEL_ENV=production` to use the production configuration.
 
 2. Or run it with [Podman](https://podman.io/). The `Containerfile` builds the native executable, and runs it in a minimal image:
 
