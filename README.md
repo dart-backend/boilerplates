@@ -44,6 +44,7 @@ To try a template without the CLI, run it from its folder in a clone of this rep
 
 ```bash
 cd templates/basic_postgres_orm
+(umask 077; echo "DB_PASSWORD=$(openssl rand -hex 24)" >> contrib/deployment/.env)
 podman-compose -f contrib/deployment/compose.yaml up --build -d
 ```
 
@@ -54,7 +55,7 @@ Stop it with `podman-compose -f contrib/deployment/compose.yaml down`, adding `-
 The templates' `config/default.yaml` and `config/production.yaml` contain `jwt_secret: INSECURE_DEFAULT_SECRET`, and the ORM and GraphQL templates contain a sample database user and password (`appuser` / `App1970#`; `App1970` in the MongoDB template). They are placeholders for local development:
 
 * `angel3 init` replaces the JWT secrets with random ones. In a template run from this repository, replace them before deploying; `angel3 key` generates new ones.
-* Change the database's password before deploying, and keep the secrets out of public repositories.
+* Change the database's password before deploying, and keep the secrets out of public repositories. The `compose.yaml` files of `contrib/deployment` have no default one: they require `DB_PASSWORD`.
 
 ## Contributing
 

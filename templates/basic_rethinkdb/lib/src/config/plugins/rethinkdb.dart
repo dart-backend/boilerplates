@@ -9,19 +9,20 @@ import 'package:logging/logging.dart';
 /// that builds queries, in the app's container, for the services of
 /// `services/services.dart`. If it cannot connect, the server still starts,
 /// and the services answer `503 Service Unavailable`. A connection that is
-/// lost later, as when the database restarts, is opened again.
+/// lost later, as when the database restarts, is replaced by a new one: see
+/// [ConnectionKeeper].
 Future<void> configureServer(Angel app) async {
   try {
     var connection = await connectToRethinkDb(app.configuration);
     var keeper = ConnectionKeeper(
       connection,
-      timeout: _timeout(app.configuration),
+      connect: () => connectToRethinkDb(app.configuration),
       logger: app.logger,
     );
 
     app
       ..container.registerSingleton<RethinkDb>(RethinkDb())
-      ..container.registerSingleton<Connection>(connection)
+      ..container.registerFactory<Connection>((_) => keeper.connection)
       ..container.registerSingleton<ConnectionKeeper>(keeper)
       ..shutdownHooks.add((_) => keeper.close());
   } catch (e, st) {
@@ -33,69 +34,71 @@ Future<void> configureServer(Angel app) async {
   }
 }
 
-/// Opens [connection] again whenever it is lost, as `belatuk_rethinkdb` does
-/// not: without it, every query fails until the server is restarted.
+/// Replaces the connection to RethinkDB when it is lost, as `belatuk_rethinkdb`
+/// does not: without it, every query fails until the server is restarted.
 ///
-/// The same [Connection] is opened again, so whatever holds it goes on with
-/// it. Its changefeeds have ended: listen to [reconnected] to start them
-/// again. Queries fail while the database is away.
+/// [connection] is the current one: ask for it each time, rather than keep it.
+/// A lost connection is not opened again, but replaced once the new one has
+/// logged in, as a query sent during the login would make it fail. Changefeeds
+/// end with their connection: listen to [reconnected] to start them again.
+/// Queries fail while the database is away.
 class ConnectionKeeper {
-  final Connection connection;
-
-  /// How long an attempt may take.
-  final Duration timeout;
+  /// Opens a new connection.
+  final Future<Connection> Function() connect;
   final Logger logger;
 
+  Connection _connection;
   late final Timer _timer;
   final _reconnected = StreamController<void>.broadcast();
   var _reconnecting = false;
   var _closed = false;
 
   ConnectionKeeper(
-    this.connection, {
-    required this.timeout,
+    this._connection, {
+    required this.connect,
     required this.logger,
   }) {
     _timer = Timer.periodic(_interval, (_) => _check());
   }
 
-  /// Tells each time the connection was opened again.
-  Stream<void> get reconnected => _reconnected.stream;
+  /// The current connection.
+  Connection get connection => _connection;
 
-  Future<void> _check() async {
-    if (_closed || _reconnecting || !connection.isClosed) return;
-    _reconnecting = true;
-    logger.warning('The connection to RethinkDB was lost: reconnecting.');
-    try {
-      while (!_closed && connection.isClosed) {
-        try {
-          await connection.reconnect().timeout(timeout);
-          if (_closed) break;
-          logger.info('Reconnected to RethinkDB.');
-          _reconnected.add(null);
-        } catch (e) {
-          // An attempt that timed out may have left its socket open.
-          connection.close();
-          logger.fine('Reconnecting to RethinkDB failed.', e);
-          await Future<void>.delayed(_interval);
-        }
-      }
-    } finally {
-      _reconnecting = false;
-      // Closed while it was reconnecting.
-      if (_closed) connection.close();
-    }
-  }
+  /// Tells each time the connection was replaced.
+  Stream<void> get reconnected => _reconnected.stream;
 
   /// The time between checks, and between attempts.
   static const _interval = Duration(seconds: 1);
 
-  /// Closes [connection] for good.
+  Future<void> _check() async {
+    if (_closed || _reconnecting || !_connection.isClosed) return;
+    _reconnecting = true;
+    logger.warning('The connection to RethinkDB was lost: reconnecting.');
+    while (!_closed && _connection.isClosed) {
+      try {
+        var connection = await connect();
+        if (_closed) {
+          // The server was stopped in the meantime.
+          connection.close();
+          break;
+        }
+        _connection = connection;
+        logger.info('Reconnected to RethinkDB.');
+        _reconnected.add(null);
+      } catch (e) {
+        logger.fine('Reconnecting to RethinkDB failed.', e);
+        await Future<void>.delayed(_interval);
+      }
+    }
+    _reconnecting = false;
+  }
+
+  /// Closes the connection for good.
   void close() {
     _closed = true;
     _timer.cancel();
     _reconnected.close();
-    connection.close();
+    _connection.close();
   }
 }
 
@@ -108,33 +111,34 @@ Future<Connection> connectToRethinkDb(Map configuration) async {
 
   // `belatuk_rethinkdb` has no timeout of its own, so a host that does not
   // answer would hold up the server's start for as long as the system's.
-  var timeout = _timeout(configuration);
+  var timeout = Duration(
+    seconds: rethinkConfig['timeout_in_seconds'] as int? ?? 30,
+  );
 
-  return RethinkDb()
-      .connect(
-        db: databaseName(configuration),
-        host:
-            Platform.environment['RETHINKDB_HOST'] ??
-            rethinkConfig['host'] as String? ??
-            'localhost',
-        port: rethinkConfig['port'] as int? ?? 28015,
-        user:
-            Platform.environment['RETHINKDB_USERNAME'] ??
-            rethinkConfig['username'] as String? ??
-            'admin',
-        password:
-            Platform.environment['RETHINKDB_PASSWORD'] ??
-            rethinkConfig['password'] as String? ??
-            '',
-      )
-      .timeout(timeout);
-}
-
-/// How long connecting may take, of `timeout_in_seconds` in the `rethinkdb`
-/// section of the configuration.
-Duration _timeout(Map configuration) {
-  var rethinkConfig = configuration['rethinkdb'] as Map? ?? {};
-  return Duration(seconds: rethinkConfig['timeout_in_seconds'] as int? ?? 30);
+  var connecting = RethinkDb().connect(
+    db: databaseName(configuration),
+    host:
+        Platform.environment['RETHINKDB_HOST'] ??
+        rethinkConfig['host'] as String? ??
+        'localhost',
+    port: rethinkConfig['port'] as int? ?? 28015,
+    user:
+        Platform.environment['RETHINKDB_USERNAME'] ??
+        rethinkConfig['username'] as String? ??
+        'admin',
+    password:
+        Platform.environment['RETHINKDB_PASSWORD'] ??
+        rethinkConfig['password'] as String? ??
+        '',
+  );
+  return connecting.timeout(
+    timeout,
+    onTimeout: () {
+      // One that opens after all is not used.
+      connecting.then((connection) => connection.close()).ignore();
+      throw TimeoutException('RethinkDB did not answer.', timeout);
+    },
+  );
 }
 
 /// The database of the application's tables, of `database_name` in the

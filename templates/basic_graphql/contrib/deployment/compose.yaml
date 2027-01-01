@@ -1,16 +1,21 @@
 # Runs this application and its PostgreSQL database in containers with Podman.
-# From the project's root:
+# Set the database's password first, in a `.env` file in this folder:
+#
+#   DB_PASSWORD=<a strong password>
+#
+# Then, from the project's root:
 #
 #   podman-compose -f contrib/deployment/compose.yaml up --build -d
 #
 # Then open http://localhost:3000. See README.md in this folder.
 name: angel3-app
 
-# The database's user and password, of `config/default.yaml`. Set them in the
-# environment, or in a `.env` file next to this one, to use others.
+# The database's user and password, from the environment or a `.env` file next
+# to this one. The password has no default: without it, podman-compose stops
+# with an error.
 x-database-env: &database-env
   POSTGRES_USERNAME: ${DB_USERNAME:-appuser}
-  POSTGRES_PASSWORD: ${DB_PASSWORD:-App1970#}
+  POSTGRES_PASSWORD: ${DB_PASSWORD:?set it in contrib/deployment/.env, see README.md}
 
 services:
   db:
@@ -18,11 +23,13 @@ services:
     environment:
       POSTGRES_DB: appdb
       POSTGRES_USER: ${DB_USERNAME:-appuser}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-App1970#}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set it in contrib/deployment/.env, see README.md}
     volumes:
       - db-data:/var/lib/postgresql/data
+    # At `db`, not the local socket, where the temporary server that creates the
+    # user on the first start answers too, before the database is ready.
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      test: ["CMD-SHELL", "pg_isready -h db -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
       timeout: 5s
       retries: 12

@@ -29,28 +29,13 @@ Future configureServer(Angel app) async {
   // `afterUpdated` and `afterRemoved` events of
   // `app.findHookedService('api/greetings')`, e.g. to push it to clients over
   // WebSockets with `angel3_websocket`.
-  if (app.container.has<Connection>()) {
+  if (app.container.has<ConnectionKeeper>()) {
     var r = app.container.make<RethinkDb>();
-    var connection = app.container.make<Connection>();
-    var greetings = r.table('greetings');
-    var service = RethinkService(connection, greetings);
-    app.use('/api/greetings', service);
-
-    // A changefeed ends when the connection is lost, as when the database
-    // restarts: listen again once it is back, and the table is ready. Do the
-    // same for each service you add, or its clients are no longer told of the
-    // changes made by others.
-    app.container.make<ConnectionKeeper>().reconnected.listen((_) async {
-      try {
-        await greetings.wait().run(connection);
-        await service.listenToQuery(
-          greetings,
-          app.findHookedService('/api/greetings')!,
-        );
-      } catch (e, st) {
-        app.logger.warning('Listening to the greetings again failed.', e, st);
-      }
-    });
+    var keeper = app.container.make<ConnectionKeeper>();
+    app.use(
+      '/api/greetings',
+      reconnectingService(keeper, r.table('greetings')),
+    );
   } else {
     // The server could not connect to the database when it started (see
     // `config/plugins/rethinkdb.dart`).
@@ -62,5 +47,47 @@ Future configureServer(Angel app) async {
     app
       ..all('/api/greetings', unavailable)
       ..all('/api/greetings/:id', unavailable);
+  }
+}
+
+/// A `RethinkService` that goes on when the connection to the database is
+/// lost and replaced, as when the database restarts. Use it for the services
+/// you add, as a `RethinkService` keeps the connection it is given.
+///
+/// It is returned as a `RethinkService`, as `app.use` takes the type of the
+/// service's events from it, and those of a changefeed are of that type.
+RethinkService reconnectingService(ConnectionKeeper keeper, Table table) =>
+    _ReconnectingService(keeper, table);
+
+class _ReconnectingService extends RethinkService {
+  final ConnectionKeeper keeper;
+  StreamSubscription<void>? _reconnections;
+
+  _ReconnectingService(this.keeper, Table table)
+    : super(keeper.connection, table);
+
+  /// The current connection, which every query of the service runs on.
+  @override
+  Connection get connection => keeper.connection;
+
+  @override
+  void onHooked(HookedService hookedService) {
+    super.onHooked(hookedService);
+    // The changefeed ended with the connection: listen again, once the table
+    // is ready.
+    _reconnections = keeper.reconnected.listen((_) async {
+      try {
+        await (table as Table).wait().run(connection);
+        await listenToQuery(table, hookedService);
+      } catch (e, st) {
+        app.logger.warning('Listening to a table again failed.', e, st);
+      }
+    });
+  }
+
+  @override
+  void close() {
+    _reconnections?.cancel();
+    super.close();
   }
 }

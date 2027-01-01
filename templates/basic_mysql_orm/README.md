@@ -106,6 +106,9 @@ Before deploying, check the `jwt_secret` in `config/default.yaml` and `config/pr
 3. Or run it with Podman Compose, together with a MariaDB database, which runs the migrations before starting the server:
 
     ```bash
+    # Set the database's password, once: every command below needs it
+    (umask 077; echo "DB_PASSWORD=$(openssl rand -hex 24)" >> contrib/deployment/.env)
+
     # Build the image, and start the database, the migrations and the server
     podman-compose -f contrib/deployment/compose.yaml up --build -d
 

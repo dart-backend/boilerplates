@@ -37,7 +37,7 @@ void main() async {
 
   test('without a database, the services are 503', () async {
     // An application that could not connect to the database, so that no
-    // `Connection` is registered.
+    // `ConnectionKeeper` is registered.
     var app = Angel();
     await app.configure(services.configureServer);
     var rethinkdb = await connectTo(app);

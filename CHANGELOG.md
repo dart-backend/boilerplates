@@ -8,6 +8,8 @@
 
 ### Fixes in 1.2.1
 
+* **Security:** The `compose.yaml` of the PostgreSQL, MySQL, GraphQL, MongoDB and RethinkDB templates has no default password for the database: set `DB_PASSWORD`, or `podman-compose` stops with an error. A database made with the former default, `App1970#` (`App1970` for MongoDB), keeps it until it is changed in the database. These templates now have a `.gitignore`, which keeps the `.env` file with the password out of the repository.
+* **PostgreSQL, GraphQL and MongoDB:** In `compose.yaml`, the migrations and the server wait until a new database is ready. They could start while it was still creating its user, and the MongoDB template then answered `503` until it was restarted.
 * **MySQL, MongoDB and RethinkDB:** The server reconnects to the database when the connection is lost, as when the database restarts or, in MySQL, when the connection was idle for longer than `wait_timeout` (8 hours by default). Every request failed until the server was restarted.
 
 ## 1.2.0
