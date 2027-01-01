@@ -44,7 +44,8 @@ To try a template without the CLI, run it from its folder in a clone of this rep
 
 ```bash
 cd templates/basic_postgres_orm
-(umask 077; echo "DB_PASSWORD=$(openssl rand -hex 24)" >> contrib/deployment/.env)
+grep -qs '^DB_PASSWORD=' contrib/deployment/.env ||
+  (umask 077; echo "DB_PASSWORD=$(openssl rand -hex 24)" >> contrib/deployment/.env)
 podman-compose -f contrib/deployment/compose.yaml up --build -d
 ```
 
