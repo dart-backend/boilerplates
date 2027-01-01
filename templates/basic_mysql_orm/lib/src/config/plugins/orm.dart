@@ -3,17 +3,25 @@ import 'dart:io';
 
 import 'package:angel3_framework/angel3_framework.dart';
 import 'package:angel3_orm/angel3_orm.dart';
-import 'package:angel3_orm_mysql/angel3_orm_mysql.dart';
 import 'package:mysql_dart/mysql_dart.dart';
+
+import 'reconnecting_executor.dart';
 
 Future<void> configureServer(Angel app) async {
   try {
     var connection = await connectToMySQL(app.configuration);
 
+    // Runs the queries with a `MariaDbExecutor`, and opens a new connection
+    // when this one is lost, as when the database restarts.
+    //
     // `MariaDbExecutor` works with both MariaDB and MySQL, and stores a
     // `DateTime` as UTC. `MySqlExecutor` stores it as local time instead, so
     // use one of them for a database, not both.
-    var executor = MariaDbExecutor(connection, logger: app.logger);
+    var executor = ReconnectingExecutor(
+      connection,
+      connect: () => connectToMySQL(app.configuration),
+      logger: app.logger,
+    );
 
     // Close the executor rather than the connection: it waits for the ORM's
     // queries still running.

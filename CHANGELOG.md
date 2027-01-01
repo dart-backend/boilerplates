@@ -6,6 +6,10 @@
 
 * Every template depends on `angel3_framework` 10.7 and `angel3_static` 10.1.2, which fix several security issues of requests and static files. The Kelicap template also depends on `angel3_proxy` 10.2.
 
+### Fixes in 1.2.1
+
+* **MySQL, MongoDB and RethinkDB:** The server reconnects to the database when the connection is lost, as when the database restarts or, in MySQL, when the connection was idle for longer than `wait_timeout` (8 hours by default). Every request failed until the server was restarted.
+
 ## 1.2.0
 
 ### Breaking changes in 1.2.0

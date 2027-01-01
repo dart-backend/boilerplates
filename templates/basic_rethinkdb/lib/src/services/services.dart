@@ -5,6 +5,8 @@ import 'package:angel3_framework/angel3_framework.dart';
 import 'package:angel3_rethinkdb/angel3_rethinkdb.dart';
 import 'package:belatuk_rethinkdb/belatuk_rethinkdb.dart';
 
+import '../config/plugins/rethinkdb.dart' show ConnectionKeeper;
+
 /// The tables of the services, which `bin/migrate.dart up` creates, as
 /// RethinkDB does not create them when they are first written to.
 const tables = ['greetings'];
@@ -30,7 +32,25 @@ Future configureServer(Angel app) async {
   if (app.container.has<Connection>()) {
     var r = app.container.make<RethinkDb>();
     var connection = app.container.make<Connection>();
-    app.use('/api/greetings', RethinkService(connection, r.table('greetings')));
+    var greetings = r.table('greetings');
+    var service = RethinkService(connection, greetings);
+    app.use('/api/greetings', service);
+
+    // A changefeed ends when the connection is lost, as when the database
+    // restarts: listen again once it is back, and the table is ready. Do the
+    // same for each service you add, or its clients are no longer told of the
+    // changes made by others.
+    app.container.make<ConnectionKeeper>().reconnected.listen((_) async {
+      try {
+        await greetings.wait().run(connection);
+        await service.listenToQuery(
+          greetings,
+          app.findHookedService('/api/greetings')!,
+        );
+      } catch (e, st) {
+        app.logger.warning('Listening to the greetings again failed.', e, st);
+      }
+    });
   } else {
     // The server could not connect to the database when it started (see
     // `config/plugins/rethinkdb.dart`).

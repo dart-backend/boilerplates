@@ -106,7 +106,7 @@ curl -X PATCH -H 'Content-Type: application/json' \
 curl -X DELETE http://localhost:3000/api/greetings/<id>
 ```
 
-`MongoService` adds `createdAt` and `updatedAt` to each greeting. If the server could not connect to the database when it started, the API answers `503 Service Unavailable`.
+`MongoService` adds `createdAt` and `updatedAt` to each greeting. If the server could not connect to the database when it started, the API answers `503 Service Unavailable`. If the connection is lost later, as when the database restarts, the server reconnects by itself.
 
 ## Resources
 
