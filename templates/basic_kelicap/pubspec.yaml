@@ -9,6 +9,7 @@ workspace:
   - client
 dependencies:
   angel3_configuration: ^10.2.0
+  dotenv: ^4.2.0
   angel3_framework: ^10.7.0
   angel3_production: ^10.3.0
   angel3_proxy: ^10.2.0

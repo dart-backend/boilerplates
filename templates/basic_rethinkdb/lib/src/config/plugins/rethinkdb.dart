@@ -115,27 +115,35 @@ Future<Connection> connectToRethinkDb(Map configuration) async {
     seconds: rethinkConfig['timeout_in_seconds'] as int? ?? 30,
   );
 
-  var connecting = RethinkDb().connect(
-    db: databaseName(configuration),
-    host:
-        Platform.environment['RETHINKDB_HOST'] ??
+  // Made directly, not by `RethinkDb.connect`, so that it can be closed while
+  // it is connecting.
+  var connection = Connection(
+    databaseName(configuration),
+    Platform.environment['RETHINKDB_HOST'] ??
         rethinkConfig['host'] as String? ??
         'localhost',
-    port: rethinkConfig['port'] as int? ?? 28015,
-    user:
-        Platform.environment['RETHINKDB_USERNAME'] ??
+    rethinkConfig['port'] as int? ?? 28015,
+    Platform.environment['RETHINKDB_USERNAME'] ??
         rethinkConfig['username'] as String? ??
         'admin',
-    password:
-        Platform.environment['RETHINKDB_PASSWORD'] ??
+    Platform.environment['RETHINKDB_PASSWORD'] ??
         rethinkConfig['password'] as String? ??
         '',
+    null,
   );
+  var connecting = connection.connect();
   return connecting.timeout(
     timeout,
     onTimeout: () {
-      // One that opens after all is not used.
-      connecting.then((connection) => connection.close()).ignore();
+      // Closed, or a server that accepts connections but does not answer
+      // would keep one more open at each attempt. One whose socket is not
+      // open yet cannot be closed: it is when it opens.
+      connection.close(false);
+      var closing = Timer.periodic(timeout, (_) => connection.close(false));
+      connecting
+          .then((_) => connection.close(false))
+          .whenComplete(closing.cancel)
+          .ignore();
       throw TimeoutException('RethinkDB did not answer.', timeout);
     },
   );

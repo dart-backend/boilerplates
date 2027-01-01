@@ -1,9 +1,11 @@
 import 'package:angel3_configuration/angel3_configuration.dart';
 import 'package:angel3_migration_runner/angel3_migration_runner.dart';
 import 'package:angel3_migration_runner/postgres.dart';
+import 'package:angel3_production/angel3_production.dart' show Runner;
 import 'package:file/local.dart';
 import 'package:logging/logging.dart';
 import 'package:starter_app/models.dart';
+import 'package:starter_app/src/config/config.dart' show environmentName;
 import 'package:starter_app/src/config/plugins/orm.dart';
 
 void main(List<String> args) async {
@@ -19,7 +21,12 @@ void main(List<String> args) async {
   });
 
   var fs = LocalFileSystem();
-  var configuration = await loadStandaloneConfiguration(fs);
+  // The settings of production, as in `bin/prod.dart`, unless `ANGEL_ENV` names
+  // another environment.
+  var configuration = await loadStandaloneConfiguration(
+    fs,
+    overrideEnvironmentName: environmentName(fs, Runner.environment.value),
+  );
   var connection = await connectToPostgres(configuration);
   var migrationRunner = PostgresMigrationRunner(
     connection,

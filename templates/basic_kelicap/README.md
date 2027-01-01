@@ -66,7 +66,7 @@ Before deploying, check the `jwt_secret` in `config/default.yaml` and `config/pr
     ANGEL_ENV=production ./server
     ```
 
-    Run either from the project directory, as the server reads `config/` and `client/build/` from there. The client's directory is `client.build_dir` in `config/default.yaml`.
+    Run either from the project directory, as the server reads `config/` and `client/build/` from there. The client's directory is `client.build_dir` in `config/default.yaml`. The server uses the production configuration, `config/production.yaml`, unless `ANGEL_ENV`, which can also be set in `config/.env`, names another environment.
 
     The server runs one isolate by default, as the greetings are kept in memory, of each isolate (see `bin/prod.dart`). Once they are in a database, give `-j` to run more.
 

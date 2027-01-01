@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:angel3_framework/angel3_framework.dart';
 import 'package:angel3_test/angel3_test.dart';
 import 'package:file/local.dart';
@@ -75,4 +77,20 @@ void main() async {
       await app.close();
     }
   });
+
+  test('ANGEL_ENV can be set in config/.env', () {
+    var previous = Directory.current;
+    var project = Directory.systemTemp.createTempSync('starter_app');
+    Directory('${project.path}/config').createSync();
+    Directory.current = project;
+    addTearDown(() {
+      Directory.current = previous;
+      project.deleteSync(recursive: true);
+    });
+
+    const fs = LocalFileSystem();
+    expect(config.environmentName(fs, 'production'), 'production');
+    File('config/.env').writeAsStringSync('ANGEL_ENV=staging\n');
+    expect(config.environmentName(fs, 'production'), 'staging');
+  }, skip: Platform.environment.containsKey('ANGEL_ENV') ? 'It is set.' : null);
 }
