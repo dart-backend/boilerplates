@@ -17,7 +17,8 @@ MongoDB creates the database and its collections when they are first written to,
 From the project's root, set the password of the database in a `.env` file, once. Every `podman-compose` command below needs it, and git ignores the file:
 
 ```bash
-(umask 077; echo "DB_PASSWORD=$(openssl rand -hex 24)" >> contrib/deployment/.env)
+grep -qs '^DB_PASSWORD=' contrib/deployment/.env ||
+  (umask 077; echo "DB_PASSWORD=$(openssl rand -hex 24)" >> contrib/deployment/.env)
 ```
 
 Then:
