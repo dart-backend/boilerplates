@@ -1,5 +1,11 @@
 # Change Log
 
+## 1.2.1
+
+### New in 1.2.1
+
+* Every template depends on `angel3_framework` 10.7 and `angel3_static` 10.1.2, which fix several security issues of requests and static files. The Kelicap template also depends on `angel3_proxy` 10.2.
+
 ## 1.2.0
 
 ### Breaking changes in 1.2.0
