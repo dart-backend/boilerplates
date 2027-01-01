@@ -50,7 +50,7 @@ Before deploying, check the `jwt_secret` in `config/default.yaml` and `config/pr
     ANGEL_ENV=production ./server
     ```
 
-    Run either from the project directory, as the server reads `config/`, `views/` and `web/` from there, and keeps the database in `data/`; to deploy the executable, copy those directories with it. The server uses the production configuration, `config/production.yaml`, unless `ANGEL_ENV` names another environment.
+    Run either from the project directory, as the server reads `config/`, `views/` and `web/` from there, and keeps the database in `data/`; to deploy the executable, copy those directories with it. The server uses the production configuration, `config/production.yaml`, unless `ANGEL_ENV`, which can also be set in `config/.env`, names another environment.
 
 2. Or run it with [Podman](https://podman.io/). The `Containerfile` builds the native executable, and runs it in a minimal image, which keeps the database in `/app/data`. Mount a volume there, so that the data outlives the container:
 

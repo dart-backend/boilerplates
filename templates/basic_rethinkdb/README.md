@@ -55,7 +55,7 @@ Before deploying, check the `jwt_secret` in `config/default.yaml` and `config/pr
     ANGEL_ENV=production ./server
     ```
 
-    Run either from the project directory, as the server reads `config/`, `views/` and `web/` from there; to deploy the executable, copy those directories with it. The server uses the production configuration, `config/production.yaml`, unless `ANGEL_ENV` names another environment. The migrations use the development one by default, so if you change the database's settings in `config/production.yaml`, run them with `ANGEL_ENV=production` too.
+    Run either from the project directory, as the server reads `config/`, `views/` and `web/` from there; to deploy the executable, copy those directories with it. The server uses the production configuration, `config/production.yaml`, unless `ANGEL_ENV` names another environment. The migrations do the same: if you change the database's settings in `config/development.yaml`, run them with `ANGEL_ENV=development` for the development server. `ANGEL_ENV` can also be set in `config/.env`.
 
 2. Or run it with [Podman](https://podman.io/). The `Containerfile` builds the native executable, and runs it in a minimal image:
 
@@ -76,6 +76,9 @@ Before deploying, check the `jwt_secret` in `config/default.yaml` and `config/pr
 3. Or run it with Podman Compose, together with a RethinkDB database, which creates the tables before starting the server:
 
     ```bash
+    # Set the database's password, once: every command below needs it
+    (umask 077; echo "DB_PASSWORD=$(openssl rand -hex 24)" >> contrib/deployment/.env)
+
     # Build the image, and start the database, the migrations and the server
     podman-compose -f contrib/deployment/compose.yaml up --build -d
 
@@ -108,7 +111,7 @@ curl -X PATCH -H 'Content-Type: application/json' \
 curl -X DELETE http://localhost:3000/api/greetings/<id>
 ```
 
-If the server could not connect to the database when it started, the API answers `503 Service Unavailable`.
+If the server could not connect to the database when it started, the API answers `503 Service Unavailable`. If the connection is lost later, as when the database restarts, the server reconnects by itself.
 
 ### WebSockets
 

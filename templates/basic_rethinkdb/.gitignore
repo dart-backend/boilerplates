@@ -1,0 +1,2 @@
+# The settings and the database's password of `contrib/deployment`.
+.env

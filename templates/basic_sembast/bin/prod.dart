@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:angel3_configuration/angel3_configuration.dart';
 import 'package:angel3_production/angel3_production.dart';
 import 'package:file/local.dart';
+import 'package:starter_app/src/config/config.dart' show environmentName;
 import 'package:starter_app/starter_app.dart';
 
 // The application runs without a reflector, so it needs no `dart:mirrors`, and
@@ -54,7 +55,10 @@ void main(List<String> args) async {
 Future<List<String>> _withConfiguredAddress(List<String> args) async {
   var config = await loadStandaloneConfiguration(
     const LocalFileSystem(),
-    overrideEnvironmentName: Runner.environment.value,
+    overrideEnvironmentName: environmentName(
+      const LocalFileSystem(),
+      Runner.environment.value,
+    ),
     onWarning: stderr.writeln,
   );
   return [

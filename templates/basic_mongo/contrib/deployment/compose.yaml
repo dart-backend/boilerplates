@@ -1,5 +1,9 @@
 # Runs this application and its MongoDB database in containers with Podman.
-# From the project's root:
+# Set the database's password first, in a `.env` file in this folder:
+#
+#   DB_PASSWORD=<a strong password>
+#
+# Then, from the project's root:
 #
 #   podman-compose -f contrib/deployment/compose.yaml up --build -d
 #
@@ -12,11 +16,13 @@ services:
     environment:
       # The user MongoDB creates on its first start, in its `admin` database.
       MONGO_INITDB_ROOT_USERNAME: ${DB_USERNAME:-appuser}
-      MONGO_INITDB_ROOT_PASSWORD: ${DB_PASSWORD:-App1970}
+      MONGO_INITDB_ROOT_PASSWORD: ${DB_PASSWORD:?set it in contrib/deployment/.env, see README.md}
     volumes:
       - db-data:/data/db
+    # At `db`, not `localhost`, where the temporary server that creates the user
+    # on the first start answers too, before the database is ready.
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      test: ["CMD", "mongosh", "--quiet", "--host", "db", "--eval", "db.adminCommand('ping').ok"]
       interval: 5s
       timeout: 5s
       retries: 12
@@ -35,7 +41,7 @@ services:
       # The user logs in to the `admin` database, where `db` created it. A
       # password with characters such as `#`, `@` or `/` must be URL-encoded
       # here, as `%23`, `%40` or `%2F`.
-      MONGO_URL: mongodb://${DB_USERNAME:-appuser}:${DB_PASSWORD:-App1970}@db:27017/appdb?authSource=admin
+      MONGO_URL: mongodb://${DB_USERNAME:-appuser}:${DB_PASSWORD:?set it in contrib/deployment/.env, see README.md}@db:27017/appdb?authSource=admin
     depends_on:
       db:
         condition: service_healthy

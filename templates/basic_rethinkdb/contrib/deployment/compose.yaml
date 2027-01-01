@@ -1,16 +1,21 @@
 # Runs this application and its RethinkDB database in containers with Podman.
-# From the project's root:
+# Set the database's password first, in a `.env` file in this folder:
+#
+#   DB_PASSWORD=<a strong password>
+#
+# Then, from the project's root:
 #
 #   podman-compose -f contrib/deployment/compose.yaml up --build -d
 #
 # Then open http://localhost:3000. See README.md in this folder.
 name: angel3-app
 
-# The password of RethinkDB's `admin` user. Set it in the environment, or in a
-# `.env` file next to this one, to use another.
+# The password of RethinkDB's `admin` user, from the environment or a `.env`
+# file next to this one. It has no default: without it, podman-compose stops
+# with an error.
 x-database-env: &database-env
   RETHINKDB_USERNAME: admin
-  RETHINKDB_PASSWORD: ${DB_PASSWORD:-App1970#}
+  RETHINKDB_PASSWORD: ${DB_PASSWORD:?set it in contrib/deployment/.env, see README.md}
 
 services:
   db:
@@ -22,7 +27,7 @@ services:
       - --bind
       - all
       - --initial-password
-      - ${DB_PASSWORD:-App1970#}
+      - ${DB_PASSWORD:?set it in contrib/deployment/.env, see README.md}
     volumes:
       - db-data:/data
     # RethinkDB's web UI answers once the server is up.
@@ -31,7 +36,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
-    # To open the web UI at http://localhost:8080, publish it:
+    # The web UI asks for no password, and can change everything. To open it at
+    # http://localhost:8080, in development only, publish it:
     # ports:
     #   - "127.0.0.1:8080:8080"
     restart: unless-stopped

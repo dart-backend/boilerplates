@@ -1,16 +1,21 @@
 # Runs this application and its MariaDB database in containers with Podman.
-# From the project's root:
+# Set the database's password first, in a `.env` file in this folder:
+#
+#   DB_PASSWORD=<a strong password>
+#
+# Then, from the project's root:
 #
 #   podman-compose -f contrib/deployment/compose.yaml up --build -d
 #
 # Then open http://localhost:3000. See README.md in this folder.
 name: angel3-app
 
-# The database's user and password, of `config/default.yaml`. Set them in the
-# environment, or in a `.env` file next to this one, to use others.
+# The database's user and password, from the environment or a `.env` file next
+# to this one. The password has no default: without it, podman-compose stops
+# with an error.
 x-database-env: &database-env
   MYSQL_USERNAME: ${DB_USERNAME:-appuser}
-  MYSQL_PASSWORD: ${DB_PASSWORD:-App1970#}
+  MYSQL_PASSWORD: ${DB_PASSWORD:?set it in contrib/deployment/.env, see README.md}
 
 services:
   db:
@@ -18,7 +23,7 @@ services:
     environment:
       MARIADB_DATABASE: appdb
       MARIADB_USER: ${DB_USERNAME:-appuser}
-      MARIADB_PASSWORD: ${DB_PASSWORD:-App1970#}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?set it in contrib/deployment/.env, see README.md}
       MARIADB_RANDOM_ROOT_PASSWORD: "1"
     volumes:
       - db-data:/var/lib/mysql

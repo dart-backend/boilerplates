@@ -1,8 +1,13 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:angel3_framework/angel3_framework.dart';
 import 'package:angel3_test/angel3_test.dart';
 import 'package:file/local.dart';
 import 'package:starter_app/src/config/config.dart' as config;
 import 'package:starter_app/starter_app.dart';
+import 'package:starter_app/src/config/plugins/rethinkdb.dart'
+    show connectToRethinkDb;
 import 'package:starter_app/src/services/services.dart' as services;
 import 'package:test/test.dart';
 
@@ -37,7 +42,7 @@ void main() async {
 
   test('without a database, the services are 503', () async {
     // An application that could not connect to the database, so that no
-    // `Connection` is registered.
+    // `ConnectionKeeper` is registered.
     var app = Angel();
     await app.configure(services.configureServer);
     var rethinkdb = await connectTo(app);
@@ -63,4 +68,45 @@ void main() async {
       await app.close();
     }
   });
+
+  test('an attempt that the server does not answer leaves no socket', () async {
+    // On every address, as RETHINKDB_HOST may name another than 127.0.0.1.
+    var silent = await ServerSocket.bind(InternetAddress.anyIPv4, 0);
+    addTearDown(silent.close);
+    var closed = Completer<void>();
+    silent.listen((socket) {
+      socket.listen(
+        (_) {},
+        onDone: closed.complete,
+        onError: (Object _) => closed.complete(),
+      );
+    });
+    await expectLater(
+      connectToRethinkDb({
+        'rethinkdb': {
+          'host': '127.0.0.1',
+          'port': silent.port,
+          'timeout_in_seconds': 1,
+        },
+      }),
+      throwsA(isA<TimeoutException>()),
+    );
+    await closed.future.timeout(const Duration(seconds: 3));
+  });
+
+  test('ANGEL_ENV can be set in config/.env', () {
+    var previous = Directory.current;
+    var project = Directory.systemTemp.createTempSync('starter_app');
+    Directory('${project.path}/config').createSync();
+    Directory.current = project;
+    addTearDown(() {
+      Directory.current = previous;
+      project.deleteSync(recursive: true);
+    });
+
+    const fs = LocalFileSystem();
+    expect(config.environmentName(fs, 'production'), 'production');
+    File('config/.env').writeAsStringSync('ANGEL_ENV=staging\n');
+    expect(config.environmentName(fs, 'production'), 'staging');
+  }, skip: Platform.environment.containsKey('ANGEL_ENV') ? 'It is set.' : null);
 }

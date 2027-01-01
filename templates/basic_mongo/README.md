@@ -52,7 +52,7 @@ Before deploying, check the `jwt_secret` in `config/default.yaml` and `config/pr
     ANGEL_ENV=production ./server
     ```
 
-    Run either from the project directory, as the server reads `config/`, `views/` and `web/` from there; to deploy the executable, copy those directories with it. The server uses the production configuration, `config/production.yaml`, unless `ANGEL_ENV` names another environment.
+    Run either from the project directory, as the server reads `config/`, `views/` and `web/` from there; to deploy the executable, copy those directories with it. The server uses the production configuration, `config/production.yaml`, unless `ANGEL_ENV`, which can also be set in `config/.env`, names another environment.
 
 2. Or run it with [Podman](https://podman.io/). The `Containerfile` builds the native executable, and runs it in a minimal image:
 
@@ -74,6 +74,9 @@ Before deploying, check the `jwt_secret` in `config/default.yaml` and `config/pr
 3. Or run it with Podman Compose, together with a MongoDB database:
 
     ```bash
+    # Set the database's password, once: every command below needs it
+    (umask 077; echo "DB_PASSWORD=$(openssl rand -hex 24)" >> contrib/deployment/.env)
+
     # Build the image, and start the database and the server
     podman-compose -f contrib/deployment/compose.yaml up --build -d
 
@@ -106,7 +109,7 @@ curl -X PATCH -H 'Content-Type: application/json' \
 curl -X DELETE http://localhost:3000/api/greetings/<id>
 ```
 
-`MongoService` adds `createdAt` and `updatedAt` to each greeting. If the server could not connect to the database when it started, the API answers `503 Service Unavailable`.
+`MongoService` adds `createdAt` and `updatedAt` to each greeting. If the server could not connect to the database when it started, the API answers `503 Service Unavailable`. If the connection is lost later, as when the database restarts, the server reconnects by itself.
 
 ## Resources
 
